@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Product {
+  id           String         @id @default(uuid())
+  name         String
+  stock        Int
+  reservations Reservation[]
+  logs         InventoryLog[]
+
+  @@index([stock])
+}
+
+model Reservation {
+  id        String            @id @default(uuid())
+  productId String
+  userId    String
+  quantity  Int
+  activeReservationKey String? @unique
+  status    String            @default("PENDING") // PENDING, COMPLETED, EXPIRED
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+  product   Product           @relation(fields: [productId], references: [id])
+
+  @@index([productId, status, expiresAt])
+  @@index([userId, status])
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  reservationId String   @unique
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model InventoryLog {
+  id            String   @id @default(uuid())
+  productId     String
+  reservationId String?
+  userId        String?
+  change        Int
+  reason        String
+  createdAt     DateTime @default(now())
+  product       Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId, createdAt])
+  @@index([reservationId])
+  @@index([userId, createdAt])
+}
